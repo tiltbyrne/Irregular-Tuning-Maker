@@ -75,6 +75,9 @@ private slots:
     //saves sub scale space as and resets selection if there is one
     void handleSaveSubScaleSpaceAs();
 
+    //saves the current tuning as a .scl file
+    void saveScalaFile();
+
     //begins the process of making the tuning of the current sub scale and resets selection if there is one
     void handleMakeClicked();
 
@@ -212,6 +215,7 @@ private:
     void initialiseCutoffDial();
     void initialiseAttenuationSlider();
     void initialiseSaveSubScaleButtons();
+    void initialiseSaveScalaFileButtons();
     void initialiseMakeCancelButtons();
     void initialiseRangeSpinBox();
     void initialisePrecisionSpinBox();

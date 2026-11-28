@@ -411,6 +411,63 @@ void MainWindow::initialiseSaveSubScaleButtons()
             &MainWindow::handleSaveSubScaleSpace);
 }
 
+void MainWindow::initialiseSaveScalaFileButtons()
+{
+    ui->exportButton->setDisabled(true);
+
+    connect(ui->exportButton,
+            &QPushButton::clicked,
+            this,
+            &MainWindow::saveScalaFile);
+}
+
+void MainWindow::saveScalaFile()
+{
+    QFileDialog dialog(
+        this,
+        tr("Save Scala Tuning"),
+        QDir::homePath(),
+        tr("Scala Tuning Files (*.scl)")
+        );
+
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.setFileMode(QFileDialog::AnyFile);
+    dialog.setDefaultSuffix("scl");
+
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+
+    QString fileName = dialog.selectedFiles().value(0);
+
+    // Fall back to the default filename if empty.
+    if (fileName.isEmpty())
+        fileName = QDir::homePath() + "/" + ui->scaleSpaceCombo->currentText();
+
+    // Ensure .scl extension.
+    if (!fileName.endsWith(".scl", Qt::CaseInsensitive))
+        fileName += ".scl";
+
+    // Write Scala file.
+    QString errorMessage;
+
+    if (!ScalaFileWriter::writeSCL(
+            fileName,
+            currentTuning,
+            "Tuning made in " + globals::appName + " from " + ui->scaleSpaceCombo->currentText() + " with " +
+                                                              ui->weightFuncCombo->currentText() + " weighting",
+            &errorMessage))
+    {
+        QMessageBox::critical(
+            this,
+            tr("Scala Export Failed"),
+            tr("Could not save tuning file:\n\n%1")
+                .arg(errorMessage)
+            );
+
+        return;
+    }
+}
+
 void MainWindow::initialiseMakeCancelButtons()
 {
     ui->cancelButton->setDisabled(true);
