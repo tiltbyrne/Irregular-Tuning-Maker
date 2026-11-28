@@ -3,22 +3,22 @@
 
 void dbManager::initialise()
 {
-    QDir().mkpath(dbUtils::databaseDirectory);
+    QDir().mkpath(dbUtils::databaseDirectory());
 
     const auto initialPatterns{ dbUtils::initialPatterns() };
 
     for (const auto& [name, pattern] : initialPatterns)
     {
-        const QString dbName{ name };
+        auto db{ openDatabase(name) };
 
-        if (createDatabase(dbName))
-            openDatabase(dbName)->savePattern(pattern);
+        if (db)
+            db->savePattern(pattern);
     }
 }
 
 QStringList dbManager::databases()
 {
-    const QDir dir(dbUtils::databaseDirectory);
+    const QDir dir(dbUtils::databaseDirectory());
 
     auto databases { dir.entryList({"*." + dbUtils::filetypeName},
                      QDir::Files) };

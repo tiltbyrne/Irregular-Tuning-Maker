@@ -6,7 +6,6 @@ dbCurrnet::dbCurrnet(
     : path(path)
     , connectionName(QUuid::createUuid().toString())
 {
-    //connectionName = QUuid::createUuid().toString();
 }
 
 dbCurrnet::~dbCurrnet()
@@ -45,26 +44,53 @@ bool dbCurrnet::createTables()
 
 bool dbCurrnet::savePattern(const IntervalSizePattern& pattern)
 {
+    if (!database.transaction())
+        return false;
+
     QSqlQuery query(database);
 
-    query.exec("DELETE FROM matrix");
+    if (!query.exec("DELETE FROM matrix"))
+    {
+        qWarning() << query.lastError();
+        database.rollback();
+        return false;
+    }
 
-    query.prepare(R"(
+    if (!query.prepare(R"(
         INSERT INTO matrix
         (row_id, col_id, value)
         VALUES (?, ?, ?)
-    )");
+    )"))
+    {
+        qWarning() << query.lastError();
+        database.rollback();
+        return false;
+    }
 
-    for (auto row{ 0 }; row != pattern.size(); ++row)
-        for (auto column{ 0 }; column != pattern[row].size(); ++column)
+    for (qsizetype row = 0; row < pattern.size(); ++row)
+    {
+        for (qsizetype column = 0;
+             column < pattern[row].size(); ++column)
         {
-            query.addBindValue(row);
-            query.addBindValue(column);
+            query.bindValue(0, row);
+            query.bindValue(1, column);
+            query.bindValue(2, ldtqs(pattern[row][column]));
 
-            query.addBindValue(ldtqs(pattern[row][column]));
-
-            query.exec();
+            if (!query.exec())
+            {
+                qWarning() << query.lastError();
+                database.rollback();
+                return false;
+            }
         }
+    }
+
+    if (!database.commit())
+    {
+        qWarning() << database.lastError();
+        database.rollback();
+        return false;
+    }
 
     return true;
 }

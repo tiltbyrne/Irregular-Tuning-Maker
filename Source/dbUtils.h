@@ -11,11 +11,14 @@
 
 namespace dbUtils
 {
-const QString databaseDirectory{ QDir(globals::configPath).filePath("Pitch Spaces") };
+inline QString databaseDirectory()
+{
+    return QDir(globals::configPath).filePath("Pitch Spaces");
+}
 
 const QString filetypeName{ "itm" };
 
-static IntervalSizePattern makeEqualTuningFromSizeArray(const std::vector<long double>& sizeArray)
+static IntervalSizePattern equalTuningFromSizeArray(const std::vector<long double>& sizeArray)
 {
     IntervalSizePattern returnVector;
     returnVector.reserve(sizeArray.size());
@@ -98,7 +101,7 @@ static bool isFileInDatabaseDirectory(const QUrl &fileUrl)
 
     // Resolve symlinks, "." and ".."
     const QString canonicalFile{ fileInfo.canonicalFilePath() };
-    const QString canonicalDir{ QDir(databaseDirectory).canonicalPath() };
+    const QString canonicalDir{ QDir(databaseDirectory()).canonicalPath() };
 
     if (canonicalFile.isEmpty() || canonicalDir.isEmpty())
         return false;

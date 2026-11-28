@@ -14,7 +14,7 @@ struct dbManager
     static bool createDatabase(const QUrl& url);
 
     static std::unique_ptr<dbCurrnet> openDatabase(const QString& name,
-                                                   const QString& directory = dbUtils::databaseDirectory);
+                                                   const QString& directory = dbUtils::databaseDirectory());
 
     static std::unique_ptr<dbCurrnet> openDatabase(const QUrl& url);
 };
