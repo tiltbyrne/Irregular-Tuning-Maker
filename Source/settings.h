@@ -2,7 +2,6 @@
 #define SETTINGS_H
 
 #include <QString>
-//#include <QSettings>
 #include <QPalette>
 #include "globals.h"
 
@@ -20,10 +19,7 @@ const QStringList weightFunctionNames{ "Product Simplicity",
 
 const QString customWeightFuncName{ "Arbitrary" };
 
-const std::pair<int, int> attenuationRange{0, 100};
-
-const auto attenuationMidpoint{ (static_cast<long double>(settings::attenuationRange.second) -
-                                 static_cast<long double>(settings::attenuationRange.first)) / 2.L };
+constexpr auto attenuationMidpoint{ 50.L };
 
 constexpr int precision{ 4 };
 
@@ -35,6 +31,11 @@ constexpr int precisionMax{ globals::longDoubleLimit < 15 ? globals::longDoubleL
 const long double epsilon{ std::pow(10.L, - static_cast<long double>(precisionMax)) };
 
 constexpr long double attenuationScaling{ 10 };
+
+static long double makeExponent(const long double attenuation)
+{
+    return std::pow(attenuationScaling, 1 - (attenuation / attenuationMidpoint));
+}
 
 constexpr long double cutoffValueCurveExponent{ 20 };
 

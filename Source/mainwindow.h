@@ -208,6 +208,15 @@ private:
     //clears the selection on the table
     void resetSelection();
 
+    struct Input
+    {
+        QModelIndex index;
+        QString value;
+    };
+
+    //returns false if the user decides to cancel paste
+    bool handlePasteAmbiguity(std::vector<std::pair<Input, Input>> ambiguousInput);
+
     //specific intialisation helper function-------------------------------------------------------
     void initialiseTable();
     void initialiseWeightFunctionsCombo();

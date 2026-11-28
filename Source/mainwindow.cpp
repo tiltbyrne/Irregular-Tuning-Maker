@@ -1081,6 +1081,179 @@ void MainWindow::resetSelection()
     ui->scaleSpaceTable->setCurrentIndex({});
 }
 
+bool MainWindow::handlePasteAmbiguity(std::vector<std::pair<Input, Input>> ambiguousInput)
+{
+    enum class Choice
+    {
+        Ascending,
+        Descending,
+        Skip
+    };
+
+    std::vector<Choice> choices;
+
+    choices.reserve(ambiguousInput.size());
+
+    QDialog dialog;
+
+    dialog.setWindowTitle("Interval Input Ambiguity");
+
+    const auto layout{ new QVBoxLayout(&dialog) };
+    layout->setDirection(QBoxLayout::TopToBottom);
+
+    const auto instruction{ new QLabel(&dialog) };
+
+    layout->addWidget(instruction);
+
+    layout->addSpacing(QFontMetrics(instruction->font()).height());
+
+    const auto detailsAscendingTypeText{ new QLabel(&dialog) };
+    detailsAscendingTypeText->setText("Ascending:");
+    detailsAscendingTypeText->setAlignment(Qt::AlignRight | Qt::AlignTop);
+    detailsAscendingTypeText->setWordWrap(false);
+
+    const auto detailsAscedingValueText{ new QLabel(&dialog) };
+    detailsAscedingValueText->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    detailsAscedingValueText->setWordWrap(true);
+
+    const auto detailsDescendingTypeText{ new QLabel(&dialog) };
+    detailsDescendingTypeText->setText("Descending:");
+    detailsDescendingTypeText->setAlignment(Qt::AlignRight | Qt::AlignTop);
+    detailsDescendingTypeText->setWordWrap(false);
+
+    const auto detailsDescendingValueText{ new QLabel(&dialog) };
+    detailsDescendingValueText->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    detailsDescendingValueText->setWordWrap(true);
+
+    const auto typeWidth{ QFontMetrics(detailsAscendingTypeText->font())
+                              .horizontalAdvance("Descending:") };
+
+    detailsAscendingTypeText->setMinimumWidth(typeWidth);
+    detailsDescendingTypeText->setMinimumWidth(typeWidth);
+
+    const auto detailsLayout{ new QGridLayout(&dialog) };
+
+    detailsLayout->addWidget(detailsAscendingTypeText, 0, 0);
+    detailsLayout->addWidget(detailsAscedingValueText, 0, 1);
+
+    detailsLayout->addWidget(detailsDescendingTypeText, 1, 0);
+    detailsLayout->addWidget(detailsDescendingValueText, 1, 1);
+
+    detailsLayout->setColumnMinimumWidth(0, typeWidth);
+    detailsLayout->setColumnStretch(0, 0);
+    detailsLayout->setColumnStretch(1, 1);
+
+    layout->addLayout(detailsLayout);
+
+    layout->addSpacing(QFontMetrics(instruction->font()).height());
+
+    // All four buttons on the same line
+    const auto buttonLayout{ new QHBoxLayout() };
+
+    const auto ascendingInputButton{ new QPushButton("Ascending", &dialog) },
+        descendingInputButton{ new QPushButton("Descending", &dialog) },
+        skipButton{ new QPushButton("Skip", &dialog) },
+        cancelButton{ new QPushButton("Cancel", &dialog) };
+
+    buttonLayout->addWidget(ascendingInputButton);
+    buttonLayout->addWidget(descendingInputButton);
+    buttonLayout->addWidget(skipButton);
+    buttonLayout->addSpacing(skipButton->sizeHint().width() / 2);
+    buttonLayout->addWidget(cancelButton);
+
+    layout->addLayout(buttonLayout);
+
+    // Checkbox and counter at the bottom, on their own line
+    const auto applyToAllCheckBox{ new QCheckBox("Apply this choice to all remaining intervals", &dialog) };
+
+    layout->addWidget(applyToAllCheckBox);
+
+    //store selected choice
+    std::optional<Choice> selectedChoice;
+
+    //connect choice buttons
+    QObject::connect(ascendingInputButton, &QPushButton::clicked,
+                     &dialog, [&]()
+                     {
+                         selectedChoice = Choice::Ascending;
+                         dialog.accept();
+                     });
+
+    QObject::connect(descendingInputButton, &QPushButton::clicked,
+                     &dialog, [&]()
+                     {
+                         selectedChoice = Choice::Descending;
+                         dialog.accept();
+                     });
+
+    QObject::connect(skipButton, &QPushButton::clicked,
+                     &dialog, [&]()
+                     {
+                         selectedChoice = Choice::Skip;
+                         dialog.accept();
+                     });
+
+    QObject::connect(cancelButton, &QPushButton::clicked,
+                     &dialog, &QDialog::reject);
+
+    const QString mode{ model->getIntervalMode() == IntervalMode::size ? "size" : "weight" };
+
+    for (auto i{ 0 }; i < ambiguousInput.size(); ++i)
+    {
+        const auto input{ ambiguousInput[i] };
+
+        // Update the description for the current index
+        instruction->setText(QString("<b>Select which inversion's ") + mode +
+                             QString(" to directly input to (%1/%2)<b>").arg(static_cast<qulonglong>(i + 1)).arg(ambiguousInput.size()));
+
+        detailsAscedingValueText->setText("input '" + input.first.value + "' to the " + mode +
+                                          QString(" of inversion [%1, %2]").arg(input.first.index.row() + 1).arg(input.first.index.column() + 1));
+
+        detailsDescendingValueText->setText("input '" + input.second.value + "' to the " + mode +
+                                           QString(" of inversion [%2, %1]").arg(input.first.index.row() + 1).arg(input.first.index.column() + 1));
+
+        selectedChoice.reset();
+        applyToAllCheckBox->setChecked(false);
+
+        if (dialog.exec() != QDialog::Accepted)
+        {
+            choices.clear();
+            return false;
+        }
+
+        if (!selectedChoice.has_value())
+            continue;
+
+        // Record the current choice
+        choices.push_back(*selectedChoice);
+
+        // If requested, apply this choice to all remaining indexes
+        if (applyToAllCheckBox->isChecked())
+        {
+            for (auto j{ i + 1}; j < ambiguousInput.size(); ++j)
+                choices.push_back(*selectedChoice);
+
+            break;
+        }
+    }
+
+    for (auto i{ 0 }; i < ambiguousInput.size(); ++i)
+    {
+        switch(choices[i])
+        {
+        case Choice::Ascending: model->setData(ambiguousInput[i].first.index, ambiguousInput[i].first.value, Qt::EditRole);
+            break;
+        case Choice::Descending: model->setData(ambiguousInput[i].second.index, ambiguousInput[i].second.value, Qt::EditRole);
+            break;
+        case Choice::Skip:
+            break;
+        default:;
+        }
+    }
+
+    return true;
+}
+
 void MainWindow::handleAddNote(int noteToAdd, bool cameFromAddBefore)
 {
     const auto initialSize{ scaleSpace.storedSize() };
@@ -1434,41 +1607,85 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event)
             {
                 const auto text{ QGuiApplication::clipboard()->text() };
 
-                const auto idxRow{ idx.row() },
-                           idxColumn{ idx.column() };
-
                 auto rows{ text.split(QRegularExpression("\r?\n")) };
+
+                std::vector<Input> encounteredInput;
+                std::vector<std::pair<Input, Input>> ambiguousInput;
+
+                const auto shouldCancel{ [this](const int& size)
+                    {
+                        return model->getIntervalMode() == IntervalMode::size && //we cancel if we cross the period displacement
+                           (size > scaleSpace.storedSize() &&
+                            model->getRange() > scaleSpace.storedSize());
+                    }};
+
+                const auto cancelPasteWarning{ [](const QString& message)
+                    {
+                        QMessageBox::warning(nullptr, "Warning", message, QMessageBox::Ok);
+                    }};
+
+                const QString periodDisplacementMessage{ "Period-displaced intervals cannot simultaniously change size." };
+
+                auto pasteCanceled{ false };
+
+                if (shouldCancel(rows.size() - 1)) // -1 here because excel puts an empty row
+                    pasteCanceled = true;
 
                 for (auto row{ 0 }; row < rows.size(); ++row)
                 {
-                    if (row >= model->getRange())
-                        return true;
+                    if (pasteCanceled == true || row + idx.row() >= model->getRange())
+                        break;
 
                     const auto columns{ rows[row].split('\t') };
 
+                    if (shouldCancel(columns.size()))
+                        pasteCanceled = true;
+
                     for (auto column{ 0 }; column < columns.size(); ++column)
                     {
-                        if (column >= model->getRange())
+                        if (pasteCanceled == true || column + idx.column() >= model->getRange())
                             break;
 
-                        const auto value{ columns[column].trimmed() };
+                        const Input input{model->index(row + idx.row(), column + idx.column()), columns[column].trimmed()};
 
-                        const auto trueRow{ row + idxRow },
-                                   trueColumn{ column + idxColumn };
-
-                        if (value.isEmpty())
+                        //pasted index or value is invalid
+                        if (input.value.isEmpty() || input.index.row() == input.index.column())
                             continue;
 
-                        if (trueColumn >= idxRow &&
-                            trueColumn <  idxRow + rows.size() &&
-                            trueRow    >= idxColumn &&
-                            trueRow    <  idxColumn + rows[trueColumn - idxRow].split('\t').size())
+                        //if we already encountered this index then it should be erased from encountered
+                        //because it is ambiguous, othwersie it should be added to encountered
+                        const auto foundInputItr{
+                            std::find_if(encounteredInput.begin(), encounteredInput.end(),
+                                         [&input](const auto& itrInput)
+                                         {
+                                            return (itrInput.index.row() == input.index.column() &&
+                                                    itrInput.index.column() == input.index.row());
+                                         })};
+
+
+                        if (foundInputItr != encounteredInput.end())
                         {
-                            continue;
-                        }
+                            ambiguousInput.push_back(input.index.row() < input.index.column()
+                                                        ? std::make_pair(input, *foundInputItr)
+                                                        : std::make_pair(*foundInputItr, input));
 
-                        model->setData(model->index(trueRow, trueColumn), value, Qt::EditRole);
+                            encounteredInput.erase(foundInputItr);
+                        }
+                        else
+                        {
+                            encounteredInput.push_back(input);
+                        }
                     }
+                }
+
+                if (pasteCanceled)
+                {
+                    cancelPasteWarning(periodDisplacementMessage);
+                }
+                else if (handlePasteAmbiguity(ambiguousInput))
+                {
+                    for (const auto& input : encounteredInput)
+                        model->setData(input.index, input.value, Qt::EditRole);
                 }
 
                 return true;
