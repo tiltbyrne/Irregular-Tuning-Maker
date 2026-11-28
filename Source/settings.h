@@ -46,6 +46,8 @@ const QStringList scaleSpaceNames{ "5edo",
                                    "17edo",
                                    "19edo",
                                    "22edo",
+                                   "31edo",
+                                   "13edt",
                                    customScaleSpaceName };
 
 const QString scaleSpaceName{ scaleSpaceNames[2] };

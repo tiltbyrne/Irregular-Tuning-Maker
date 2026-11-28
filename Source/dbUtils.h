@@ -40,52 +40,70 @@ static std::vector<std::pair<QString, IntervalSizePattern>> initialPatterns()
     return {
         {
             settings::scaleSpaceNames[0],
-            makeEqualTuningFromSizeArray(
+            equalTuningFromSizeArray(
              {8.L/7.L, 4.L/3.L, 3.L/2.L, 7.L/4.L, 2.L})},
         {
             settings::scaleSpaceNames[1],
-            makeEqualTuningFromSizeArray(
+            equalTuningFromSizeArray(
              {10.L/9.L, 11.L/9.L, 4.L/3.L, 3.L/2.L, 18.L/11.L,
-             9.L/5.L, 2.L})
+              9.L/5.L,  2.L})
         },
         {
             settings::scaleSpaceNames[2],
-            makeEqualTuningFromSizeArray(
+            equalTuningFromSizeArray(
              {16.L/15.L, 9.L/8.L, 6.L/5.L, 5.L/4.L, 4.L/3.L,
-             45.L/32.L, 3.L/2.L, 8.L/5.L, 5.L/3.L, 9.L/5.L,
-             15.L/8.L, 2.L})
+              45.L/32.L, 3.L/2.L, 8.L/5.L, 5.L/3.L, 9.L/5.L,
+              15.L/8.L,  2.L})
         },
         {
             settings::scaleSpaceNames[3],
-            makeEqualTuningFromSizeArray(
-             {std::pow(2.L, 1.L/15.L), 11.L/10.L, 8.L/7.L, 6.L/5.L, 5.L/4.L,
-             4.L/3.L, 11.L/8.L, 13.L/9.L, 3.L/2.L, 8.L/5.L,
-             5.L/3.L, 7.L/4.L, 11.L/6.L, std::pow(2.L, 14.L/15.L), 2.L})
+            equalTuningFromSizeArray(
+             {std::pow(2.L, 1.L/15.L), 11.L/10.L, 8.L/7.L,  6.L/5.L,                  5.L/4.L,
+              4.L/3.L,                 11.L/8.L,  13.L/9.L, 3.L/2.L,                  8.L/5.L,
+              5.L/3.L,                 7.L/4.L,   11.L/6.L, std::pow(2.L, 14.L/15.L), 2.L})
         },
         {
             settings::scaleSpaceNames[4],
-            makeEqualTuningFromSizeArray(
-             {25.L/24.L, 12.L/11.L, 9.L/8.L, 13.L/11.L, 11.L/9.L,
-              9.L/7.L, 4.L/3.L, 11.L/8.L, 13.L/9.L, 3.L/2.L,
-              11.L/7.L, 13.L/8.L, 12.L/7.L, 7.L/4.L, 11.L/6.L,
+            equalTuningFromSizeArray(
+             {25.L/24.L, 12.L/11.L, 9.L/8.L,  13.L/11.L, 11.L/9.L,
+              9.L/7.L,   4.L/3.L,   11.L/8.L, 13.L/9.L,  3.L/2.L,
+              11.L/7.L,  13.L/8.L,  12.L/7.L, 7.L/4.L,   11.L/6.L,
               27.L/14.L, 2.L})
         },
         {
             settings::scaleSpaceNames[5],
-            makeEqualTuningFromSizeArray(
-             {28.L/27.L, 15.L/14.L, 9.L/8.L, 7.L/6.L, 6.L/5.L,
-              5.L/4.L, 9.L/7.L, 4.L/3.L, 7.L/5.L, 10.L/7.L,
-              3.L/2.L, 14.L/9.L, 8.L/5.L, 5.L/3.L, 7.L/4.L,
-              9.L/5.L, 15.L/8.L, 27.L/14.L, 2.L})
+            equalTuningFromSizeArray(
+             {28.L/27.L, 15.L/14.L, 9.L/8.L,   7.L/6.L, 6.L/5.L,
+              5.L/4.L,   9.L/7.L,   4.L/3.L,   7.L/5.L, 10.L/7.L,
+              3.L/2.L,   14.L/9.L,  8.L/5.L,   5.L/3.L, 7.L/4.L,
+              9.L/5.L,   15.L/8.L,  27.L/14.L, 2.L})
         },
         {
             settings::scaleSpaceNames[6],
-            makeEqualTuningFromSizeArray(
-             {std::pow(2.L, 1.L/22.L), 17.L/16.L, 11.L/10.L, 9.L/8.L, 7.L/6.L,
-              6.L/5.L, 5.L/4.L, 9.L/7.L, 4.L/3.L, 11.L/8.L,
-              7.L/5.L, 16.L/11.L, 3.L/2.L, 14.L/9.L, 8.L/5.L,
-              5.L/3.L, 12.L/7.L, 7.L/4.L, 11.L/6.L, 15.L/8.L,
+            equalTuningFromSizeArray(
+             {std::pow(2.L, 1.L/22.L),  17.L/16.L, 11.L/10.L, 9.L/8.L,  7.L/6.L,
+              6.L/5.L,                  5.L/4.L,   9.L/7.L,   4.L/3.L,  11.L/8.L,
+              7.L/5.L,                  16.L/11.L, 3.L/2.L,   14.L/9.L, 8.L/5.L,
+              5.L/3.L,                  12.L/7.L,  7.L/4.L,   11.L/6.L, 15.L/8.L,
               std::pow(2.L, 21.L/22.L), 2.L})
+        },
+        {
+            settings::scaleSpaceNames[7],
+            equalTuningFromSizeArray(
+                {std::pow(2.L, 1.L/31.L), std::pow(2.L, 2.L/31.L),  16.L/15.L, 12.L/11.L,                9.L/8.L,
+                 8.L/7.L,                 7.L/6.L,                  6.L/5.L,   11.L/9.L,                 5.L/4.L,
+                 9.L/7.L,                 std::pow(2.L, 12.L/31.L), 4.L/3.L,   15.L/11.L,                7.L/5.L,
+                 10.L/7.L,                std::pow(2.L, 17.L/31.L), 3.L/2.L,   std::pow(2.L, 19.L/31.L), 11.L/7.L,
+                 8.L/5.L,                 18.L/11.L,                5.L/3.L,   12.L/7.L,                 7.L/4.L,
+                 9.L/5.L,                 11.L/6.L,                 15.L/8.L,  21.L/11.L,                std::pow(2.L, 30.L/31.L),
+                 2.L,})
+        },
+        {
+            settings::scaleSpaceNames[8],
+            equalTuningFromSizeArray(
+                {12.L/11.L, 13.L/11.L, 9.L/7.L,                 7.L/5.L,  17.L/11.L,
+                 5.L/3.L,   9.L/5.L,   std::pow(3.L, 8.L/13.L), 15.L/7.L, 7.L/3.L,
+                 5.L/2.L,   11.L/4.L,  3.L})
         },
     };
 }
