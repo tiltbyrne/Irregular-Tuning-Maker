@@ -6,12 +6,15 @@
 
 namespace globals
 {
-const QString appName{"Irregular Tuning Maker"};
+const QString appName{ "Irregular Tuning Maker" };
 
-const auto configPath{ QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/" +
-                       appName };
+const QString version{ "1.0.4" };
+
+const auto configPath{ QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/" + appName };
 
 constexpr int longDoubleLimit{ std::numeric_limits<long double>::max_digits10 };
+
+const QString desktopFileName{ "uk.org.unionz.jamesbyrne" };
 };
 
 #endif // GLOBALS_H

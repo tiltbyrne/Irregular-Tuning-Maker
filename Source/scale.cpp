@@ -9,6 +9,7 @@ Scale::Scale(QObject *parent)
 Scale::Scale(const IntervalsPattern& i, QObject *parent)
     : intervalsPattern(patternHasTriangularDimensions(i) ? i : IntervalsPattern{})
 {
+    normaliseWeights();
 }
 
 inline size_t Scale::size() const
@@ -67,14 +68,14 @@ std::vector<std::vector<long double>> Scale::getWeights() const
     return weights;
 }
 
-void Scale::setWeights(const std::vector<std::vector<long double>>& newWeights)
+void Scale::setAndNormaliseWeights(const std::vector<std::vector<long double>>& newWeights)
 {
-    if (patternHasTriangularDimensions(newWeights) && newWeights.size() == storedSize())
-        for (auto noteFrom{0}; noteFrom != storedSize(); ++noteFrom)
-            for (auto noteTo{0}; noteTo != storedSize()- noteFrom; ++noteTo)
-                intervalsPattern[noteFrom][noteTo].setWeight(newWeights[noteFrom][noteTo]);
+    if (!patternHasTriangularDimensions(newWeights) || newWeights.size() != storedSize())
+        return;
 
-    normaliseWeights();
+    const auto normalisedWeights{ normalisedMatrix(newWeights) };
+
+    setWeights(normalisedWeights);
 }
 
 std::vector<std::vector<long double>> Scale::getSizes() const
@@ -272,9 +273,16 @@ std::vector<long double> Scale::makeUnWeightedTuning() const
     return tuning;
 }
 
+void Scale::setWeights(const std::vector<std::vector<long double> > &newWeights)
+{
+    for (auto noteFrom{0}; noteFrom != storedSize(); ++noteFrom)
+        for (auto noteTo{0}; noteTo != storedSize()- noteFrom; ++noteTo)
+            intervalsPattern[noteFrom][noteTo].setWeight(newWeights[noteFrom][noteTo]);
+}
+
 void Scale::normaliseWeights()
 {
-    setWeights(normalisedMatrix(getWeights()));
+    setAndNormaliseWeights(getWeights());
 }
 
 void Scale::applyWeightFunction(SizeToWeightFunction function)
@@ -289,6 +297,8 @@ void Scale::applyWeightFunction(SizeToWeightFunction function)
 
             interval.setWeight(function(interval.getSize()));
         }
+
+    normaliseWeights();
 }
 
 void Scale::expandWeights(const long double& expansionFactor)
@@ -296,4 +306,6 @@ void Scale::expandWeights(const long double& expansionFactor)
     for (auto& intervals : intervalsPattern)
         for (auto& interval : intervals)
             interval.setWeight(std::pow(interval.getWeight(), 1 - expansionFactor));
+
+    normaliseWeights();
 }

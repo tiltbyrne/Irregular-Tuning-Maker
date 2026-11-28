@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.19)
 
-project(IrregularTuningMaker VERSION 1.0.3 LANGUAGES C CXX)
+project(IrregularTuningMaker VERSION 1.0.4 LANGUAGES C CXX)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS
     Core
@@ -69,6 +69,7 @@ qt_add_executable(IrregularTuningMaker
     WIN32
     MACOSX_BUNDLE
     ${APP_SOURCES}
+    scalafilewriter.h scalafilewriter.cpp
 )
 
 qt_add_resources(IrregularTuningMaker "app_resources"

@@ -12,6 +12,7 @@
 #include <QLineEdit>
 #include <QApplication>
 #include <QDir>
+#include <QCheckBox>
 
 #include <cmath>
 
@@ -22,6 +23,7 @@
 #include "customheaderview.h"
 #include "scale.h"
 #include "scalespacedelegate.h"
+#include "scalafilewriter.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -29,7 +31,7 @@ MainWindow::MainWindow(QWidget *parent)
     , weightFunctions(populateWeightFunctionsMap())
     //if this object is constructed after dbManager::initialise() is called in main.cpp then I think it's impossible for this to return null
     , scaleSpace(settings::scaleSpaceName, dbManager::openDatabase(settings::scaleSpaceName)->loadPattern(), this)
-    , currentFileUrl(QUrl::fromLocalFile(dbUtils::makeUrlString(settings::scaleSpaceName, dbUtils::databaseDirectory)))
+    , currentFileUrl(QUrl::fromLocalFile(dbUtils::makeUrlString(settings::scaleSpaceName, dbUtils::databaseDirectory())))
     , model(new ScaleSpaceModel(&scaleSpace, this))
     , displayModeGroup(new QButtonGroup(this))
     , sizeWeightModeGroup(new QButtonGroup(this))
@@ -47,6 +49,7 @@ MainWindow::MainWindow(QWidget *parent)
     initialiseCutoffDial();
     initialiseAttenuationSlider();
     initialiseSaveSubScaleButtons();
+    initialiseSaveScalaFileButtons();
     initialiseSelectionBox();
     initialiseTable();
 }
@@ -93,7 +96,7 @@ void MainWindow::handleScaleSpaceActivated(QString selection)
         const QFileInfo file{ QFileDialog::getOpenFileName(this,
                                                            "Open File",
                                                            QDir::currentPath(),
-                                                           "Scale Spaces (*." + dbUtils::filetypeName + ")") };
+                                                           "Scale Space (*." + dbUtils::filetypeName + ")") };
 
         if (file.exists()) //file found
         {
@@ -115,7 +118,7 @@ void MainWindow::handleScaleSpaceActivated(QString selection)
 
         const auto currentInfo{ currentFileUrl.toLocalFile() };
 
-        const auto file{ QFileInfo(dbUtils::makeUrlString(selection, dbUtils::databaseDirectory)) };
+        const auto file{ QFileInfo(dbUtils::makeUrlString(selection, dbUtils::databaseDirectory())) };
 
         if (currentInfo != file.filePath()) //file really is new
             emit currentUrlChanged(QUrl::fromLocalFile(file.filePath()));
@@ -143,14 +146,17 @@ void MainWindow::initialiseTable()
 
     ui->scaleSpaceTable->setHorizontalHeader(horizontalHeader);
     ui->scaleSpaceTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    ui->scaleSpaceTable->horizontalHeader()->setMinimumSectionSize(40);
 
     auto* verticalHeader{ new CustomHeaderView(Qt::Vertical, ui->scaleSpaceTable) };
 
     ui->scaleSpaceTable->setVerticalHeader(verticalHeader);
     ui->scaleSpaceTable->verticalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    ui->scaleSpaceTable->verticalHeader()->setMinimumSectionSize(20);
 
     ui->scaleSpaceTable->setSelectionMode(QAbstractItemView::SingleSelection);
-    ui->scaleSpaceTable->setFocusPolicy(Qt::ClickFocus);
+    ui->scaleSpaceTable->setFocusPolicy(Qt::StrongFocus);
+    ui->scaleSpaceTable->setFocus();
 
     connect(&scaleSpace,
             &ScaleSpace::spaceTooSmall,
@@ -302,7 +308,7 @@ void MainWindow::initialiseScaleSpacesCombo()
     ui->scaleSpaceCombo->addItems(settings::scaleSpaceNames);
 
     ui->scaleSpaceCombo->setCurrentIndex(ui->scaleSpaceCombo->findText(settings::scaleSpaceName));
-    ui->saveButton->setEnabled(false);
+    ui->saveButton->setDisabled(true);
 
     connect(ui->scaleSpaceCombo,
             &QComboBox::textActivated,
@@ -472,7 +478,6 @@ void MainWindow::initialiseMakeCancelButtons()
 {
     ui->cancelButton->setDisabled(true);
     ui->temperamentBox->installEventFilter(this);
-    ui->temperamentBox->setFixedWidth(ui->temperamentBox->width() + 24);
 
     connect(ui->makeButton,
             &QPushButton::clicked,
@@ -483,6 +488,8 @@ void MainWindow::initialiseMakeCancelButtons()
             &QPushButton::clicked,
             this,
             &MainWindow::handleCancelClicked);
+
+    ui->clearButton->setDisabled(true);
 
     connect(ui->clearButton,
             &QPushButton::clicked,
@@ -504,7 +511,7 @@ void MainWindow::handleSaveSubScaleSpaceAs()
 
     QFileDialog dialog(this, "Save File", QDir::currentPath());
     dialog.setAcceptMode(QFileDialog::AcceptSave);
-    dialog.setNameFilter("Scale Spaces (*." + dbUtils::filetypeName + ")");
+    dialog.setNameFilter("Scale Space (*." + dbUtils::filetypeName + ")");
     dialog.setDefaultSuffix(dbUtils::filetypeName);
 
     if (dialog.exec() != QDialog::Accepted)
@@ -549,7 +556,7 @@ void MainWindow::handleMakeClicked()
 }
 
 void MainWindow::startMaking()
-{
+{    
     if (tuning.isRunning()) // restarting must cancel future first
     {
         ui->cancelButton->click();
@@ -565,7 +572,9 @@ void MainWindow::startMaking()
 
     ui->cancelButton->setEnabled(true);
     ui->clearButton->setDisabled(true);
+    ui->exportButton->setDisabled(true);
     ui->makeProgressBar->setValue(0);
+
     ui->temperamentBox->setPlainText("Making tuning...");
 
     tuneScaleCancelRequested = false;
@@ -581,8 +590,9 @@ void MainWindow::startMaking()
     }
 
     const auto cutoff{ makeCutoffValue() };
+
     const auto shouldBeUnweighted{ui->weightFuncCombo->currentText() == settings::uniformWeightFunctionName &&
-                                  fixedNotes.empty()};
+                                  fixedNotes.size() == 0};
 
     // safely make the thread which calculates the tuning
     tuning = QtConcurrent::run([notesToMakeScaleFrom, fixedIndices, cutoff, shouldBeUnweighted, this]()
@@ -616,9 +626,7 @@ void MainWindow::cancelMaking()
 
     ui->cancelButton->setDisabled(true);
 
-    ui->clearButton->setEnabled(true);
-
-    ui->temperamentBox->clear();
+    displayTuning();
 }
 
 void MainWindow::clearTemperamentBox()
@@ -631,6 +639,10 @@ void MainWindow::clearTemperamentBox()
     ui->temperamentBox->clear();
 
     ui->makeProgressBar->setValue(0);
+
+    ui->clearButton->setDisabled(true);
+
+    ui->exportButton->setDisabled(true);
 }
 
 void MainWindow::handleCancelClicked()
@@ -713,8 +725,6 @@ void MainWindow::makingTuningFinished()
     ui->makeButton->setEnabled(true);
 
     ui->cancelButton->setDisabled(true);
-
-    ui->clearButton->setEnabled(true);
 
     currentTuning = tuning.result();
 
@@ -835,6 +845,9 @@ void MainWindow::displayTuning()
 
     ui->temperamentBox->verticalScrollBar()->setValue(0);
     ui->temperamentBox->moveCursor(QTextCursor::Start);
+
+    ui->clearButton->setEnabled(true);
+    ui->exportButton->setEnabled(true);
 }
 
 QString MainWindow::makeTooltipText(const QModelIndex &index)

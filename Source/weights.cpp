@@ -51,6 +51,19 @@ std::array<std::pair<QString, SizeToWeightFunction>,
             settings::customWeightFuncName[1],
             [](const long double& size)
             {
+                const auto [numerator, denominator] = approximateFraction(size);
+
+                if (numerator == 0 || denominator == 0)
+                    return 0.0L;
+
+                return static_cast<long double>(std::abs(numerator)) *
+                       static_cast<long double>(denominator);
+            }
+        },
+        {
+            settings::customWeightFuncName[1],
+            [](const long double& size)
+            {
                 return 1;
             }
         }}

@@ -8,13 +8,14 @@
 
 namespace settings
 {
-constexpr int cutoff{ 50 };
+//constexpr int cutoff{ 50 };
 
-constexpr int weightFunctionsSize{ 2 };
+constexpr int weightFunctionsSize{ 3 };
 
 const QString uniformWeightFunctionName{ "Uniform" };
 
-const QStringList weightFunctionNames{ "Benedetti",
+const QStringList weightFunctionNames{ "Product Simplicity",
+                                       "Product Complexity",
                                        uniformWeightFunctionName };
 
 const QString customWeightFuncName{ "Arbitrary" };

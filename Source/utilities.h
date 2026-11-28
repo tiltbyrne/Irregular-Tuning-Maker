@@ -8,36 +8,6 @@
 
 #include "globals.h"
 
-template <typename T>
-static std::vector<T> normalisedVector(const std::vector<T>& v)
-{
-    const auto max{ *max_element(v.begin(), v.end()) };
-
-    auto normalisedVector{ v };
-    for (auto& element : normalisedVector)
-        element /= max;
-
-    normalisedVector;
-}
-
-template <typename T>
-static std::vector<std::vector<T>> normalisedMatrix(const std::vector<std::vector<T>>& m)
-{
-    auto max{ 0 };
-    for (const auto& v : m)
-    {
-        auto vectorMax{ *max_element(v.begin(), v.end()) };
-        if (vectorMax > max)
-            max = vectorMax;
-    }
-
-    auto normalisedMatrix{ m };
-    for (auto& v : normalisedMatrix)
-        std::for_each(v.begin(), v.end(), [&max](T& n) { n /= max; });
-
-    normalisedMatrix;
-}
-
 static int posMod(int a, int b)
 {
     if (b == 0)
@@ -177,6 +147,38 @@ static long double factorial(const int& n)
     }
 
     return result;
+}
+
+template <typename T>
+static std::vector<T> normalisedVector(const std::vector<T>& v)
+{
+    const auto max{ *max_element(v.begin(), v.end()) };
+
+    auto normalisedVector{ v };
+    for (auto& element : normalisedVector)
+        element /= max;
+
+    return normalisedVector;
+}
+
+template <typename T>
+static std::vector<std::vector<T>> normalisedMatrix(const std::vector<std::vector<T>>& m)
+{
+    auto max{ 0 };
+    for (const auto& v : m)
+    {
+        auto vectorMax{ *max_element(v.begin(), v.end()) };
+        if (vectorMax > max)
+            max = vectorMax;
+    }
+    if (max == 0)
+        max = 1;
+
+    auto normalisedMatrix{ m };
+    for (auto& v : normalisedMatrix)
+        std::for_each(v.begin(), v.end(), [&max](T& n) { n /= max; });
+
+    return normalisedMatrix;
 }
 
 #endif // UTILITIES_H

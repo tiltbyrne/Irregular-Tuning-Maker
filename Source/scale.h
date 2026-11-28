@@ -79,7 +79,7 @@ public slots://-----------------------------------------------------------------
     /*
       Sets the weight of all intervals and normalises them.
     */
-    void setWeights(const std::vector<std::vector<long double>>& newWeights);
+    void setAndNormaliseWeights(const std::vector<std::vector<long double>>& newWeights);
 
     /*
       Sets the size of all intervals.
@@ -163,6 +163,11 @@ private://----------------------------------------------------------------------
       calculate than a weighted tuning.
     */
     std::vector<long double> makeUnWeightedTuning() const;
+
+    /*
+      Sets the weight of all intervals.
+    */
+    void setWeights(const std::vector<std::vector<long double>>& newWeights);
 
     /*
       Normalises the weights of all intervals in intervalsPattern to a range of (0, 1].
