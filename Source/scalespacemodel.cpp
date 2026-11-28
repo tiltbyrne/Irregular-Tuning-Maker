@@ -79,21 +79,20 @@ Qt::ItemFlags ScaleSpaceModel::flags(const QModelIndex &index) const
 
     if (index.row() == index.column())
     {
-        flags &= ~Qt::ItemIsEnabled;
         flags &= ~Qt::ItemIsEditable;
     }
-    else
-        for (const auto& note : fixedNotes)
-        {
-            if ( (index.row() == note || index.column() == note) &&
-                !(index.row() == 0    || index.column() == 0))
-            {
-                flags &= ~Qt::ItemIsEnabled;
-                flags &= ~Qt::ItemIsEditable;
 
-                break;
-            }
+    for (const auto& note : fixedNotes)
+    {
+        if ( (index.row() == note || index.column() == note) &&
+            !(index.row() == 0    || index.column() == 0))
+        {
+            flags &= ~Qt::ItemIsEnabled;
+            flags &= ~Qt::ItemIsEditable;
+
+            break;
         }
+    }
 
     return flags;
 }
@@ -228,7 +227,7 @@ long double ScaleSpaceModel::calculateIntervalWeight(const long double &interval
 {
     if (weightMode == WeightMode::Deterministic)
     {
-        const auto exponent{ std::pow(settings::attenuationScaling, 1 - (attenuation / settings::attenuationMidpoint)) };
+        const auto exponent{ settings::makeExponent(attenuation) };
 
         const auto base{ weightFunction(intervalSize) };
 
@@ -381,13 +380,23 @@ void ScaleSpaceModel::setWeightData(const QModelIndex &index, const long double 
     const auto row{ index.row() },
                column{ index.column() };
 
+    updateCacheWeight(value, row, column);
+    updateCacheWeight(value, column, row);
+
+    const auto fromToIdx{ this->index(row, column) },
+               toFromIdx{ this->index(column, row) };
+
+    emit dataChanged(fromToIdx, fromToIdx, {Qt::DisplayRole, Qt::EditRole});
+    emit dataChanged(toFromIdx, toFromIdx, {Qt::DisplayRole, Qt::EditRole});
+
+    /*
     if (value < 1.L)
     {
         updateCacheWeight(value, row, column);
         updateCacheWeight(value, column, row);
 
         const auto fromToIdx{ this->index(row, column) },
-                   toFromIdx{ this->index(column, row) };
+            toFromIdx{ this->index(column, row) };
 
         emit dataChanged(fromToIdx, fromToIdx, {Qt::DisplayRole, Qt::EditRole});
         emit dataChanged(toFromIdx, toFromIdx, {Qt::DisplayRole, Qt::EditRole});
@@ -410,6 +419,7 @@ void ScaleSpaceModel::setWeightData(const QModelIndex &index, const long double 
 
         emit dataChanged(this->index(0, 0), this->index(range - 1, range - 1), {Qt::DisplayRole, Qt::EditRole});
     }
+*/
 }
 
 void ScaleSpaceModel::updateCache(const int& noteFrom, const int& noteTo) const
@@ -431,7 +441,7 @@ void ScaleSpaceModel::updateCacheWeight(const int& noteFrom, const int& noteTo) 
 {
     if (weightMode == WeightMode::Arbitrary)
     {
-        const auto exponent{ std::pow(settings::attenuationScaling, 1 - (attenuation / settings::attenuationMidpoint)) };
+        const auto exponent{ settings::makeExponent(attenuation) };
 
         const auto base{ std::pow(cellCache(noteFrom, noteTo).interval.getWeight(),
                                   1.L / std::pow(settings::attenuationScaling, 1 - (oldAttenuation / settings::attenuationMidpoint))) };
@@ -535,7 +545,7 @@ QString ScaleSpaceModel::sizeText(long double intervalSize) const
     if (modeIsCents)
         intervalSize = centsFromRatio(intervalSize);
 
-    return ldtqs(intervalSize, precision, modeIsCents);
+    return ldtqs(intervalSize, precision, false);
 }
 
 long double ScaleSpaceModel::weightValue(const int &noteFrom, const int &noteTo) const
@@ -579,7 +589,7 @@ Interval ScaleSpaceModel::interval(const int &noteFrom, const int &noteTo) const
     return cellCache(noteFrom, noteTo).interval;
 }
 
-void ScaleSpaceModel::setAttenuation(int newAttenuation)
+void ScaleSpaceModel::setAttenuation(double newAttenuation)
 {
     if (attenuation == newAttenuation)
         return;
@@ -593,6 +603,8 @@ void ScaleSpaceModel::setAttenuation(int newAttenuation)
     refreshWeightCache();
 
     endResetModel();
+
+    emit attenuationChanged();
 }
 
 int ScaleSpaceModel::getPrecision() const
@@ -676,8 +688,6 @@ void ScaleSpaceModel::setFixedNotes(const std::vector<int> &newFixedNotes)
     fixedNotes.clear();
     fixedNotes.reserve(newFixedNotes.size());
 
-
-
     for (const auto& note : newFixedNotes)
         if (note < range && note != 0)
             fixedNotes.push_back(note);
@@ -694,4 +704,9 @@ void ScaleSpaceModel::fixAllNotes()
 
     for (auto note{0}; note != range - 1; ++note)
         fixedNotes[note] = note + 1;
+}
+
+double ScaleSpaceModel::getAttenuation() const
+{
+    return attenuation;
 }

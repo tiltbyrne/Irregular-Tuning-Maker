@@ -323,25 +323,66 @@ void MainWindow::initialiseScaleSpacesCombo()
 
 void MainWindow::initialiseCutoffDial()
 {
-    ui->cutoffDial->setValue(ui->cutoffDial->maximum() / 2);
-
     connect(ui->cutoffDial,
-            &QDial::actionTriggered,
+            &QDial::valueChanged,
             this,
             [this](int value)
             {
+                const QSignalBlocker sliderBlocker{ui->cutoffSpinBox};
+                ui->cutoffSpinBox->setValue(value);
+
+                handleCutoffChanged();
+            });
+
+    ui->cutoffSpinBox->setFocusPolicy(Qt::ClickFocus);
+
+    connect(ui->cutoffSpinBox,
+            &QDoubleSpinBox::valueChanged,
+            this,
+            [this](double value)
+            {
+                const QSignalBlocker sliderBlocker{ui->cutoffDial};
+                ui->cutoffDial->setValue(value);
+
                 handleCutoffChanged();
             });
 }
 
 void MainWindow::initialiseAttenuationSlider()
 {
-    ui->attenuationSlider->setValue(settings::attenuationMidpoint);
+    model->setAttenuation(settings::attenuationMidpoint);
 
     connect(ui->attenuationSlider,
             &QDial::valueChanged,
             this,
-            &MainWindow::handleAttenuationChanged);
+            [this](int value)
+            {
+                const QSignalBlocker spinBoxBlocker{ui->attenuationSpinBox};
+
+                handleAttenuationChanged(value);
+            });
+
+
+    ui->attenuationSpinBox->setFocusPolicy(Qt::ClickFocus);
+
+    connect(ui->attenuationSpinBox,
+            &QDoubleSpinBox::valueChanged,
+            this,
+            [this](double value)
+            {
+                const QSignalBlocker sliderBlocker{ui->attenuationSlider};
+
+                handleAttenuationChanged(attenuationFromSpinBox(value));
+            });
+
+    connect(model,
+            &ScaleSpaceModel::attenuationChanged,
+            this,
+            [this]()
+            {
+                ui->attenuationSlider->setValue(model->getAttenuation());
+                ui->attenuationSpinBox->setValue(attenuationToSpinBox(model->getAttenuation()));
+            });
 }
 
 void MainWindow::initialiseWindow()
@@ -856,7 +897,7 @@ QString MainWindow::makeTooltipText(const QModelIndex &index)
 
     return { QString("Interval: [%1, %2]").arg(index.row() + 1).arg(index.column() + 1) +
             "\nSize (d): " + ldtqs(interval.getSize(),                 settings::precisionMax, false) +
-            "\nSize (c): " + ldtqs(centsFromRatio(interval.getSize()), settings::precisionMax, true) +
+            "\nSize (c): " + ldtqs(centsFromRatio(interval.getSize()), settings::precisionMax, false) +
             "\nWeight: "   + ldtqs(interval.getWeight(),               settings::precisionMax, true) };
 }
 
@@ -1202,7 +1243,7 @@ void MainWindow::handleRangeChanged(const int& range)
     }
 }
 
-void MainWindow::handleAttenuationChanged(int attenuation)
+void MainWindow::handleAttenuationChanged(double attenuation)
 {
     if (ui->scaleSpaceTable->selectionModel()->hasSelection()) // reselect selection
     {
@@ -1519,6 +1560,12 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event)
             ui->clearButton->click();
             return true;
         }
+        if (keyEvent->key() == Qt::Key_E &&
+            keyEvent->modifiers() == Qt::ControlModifier)
+        {
+            ui->exportButton->click();
+            return true;
+        }
         if (keyEvent->key() == Qt::Key_Up &&
             keyEvent->modifiers() == Qt::ControlModifier)
         {
@@ -1580,12 +1627,6 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event)
             resetSelection();
             return true;
         }
-        if (tableDelegate()->getLastSelectedIndex() == std::nullopt &&
-            (keyEvent->key() == Qt::Key_Left ||keyEvent->key() == Qt::Key_Right ||
-             keyEvent->key() == Qt::Key_Up || keyEvent->key() == Qt::Key_Down))
-        {
-            return true;
-        }
     }
 
     if (event->type() == QEvent::ToolTip && obj == ui->scaleSpaceTable->viewport())
@@ -1600,11 +1641,13 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event)
         return true;
     }
 
-    if (event->type() == QEvent::FocusIn && obj == ui->temperamentBox)
+    if (event->type() == QEvent::FocusIn && (obj == ui->temperamentBox ||
+                                             obj == ui->attenuationSpinBox ||
+                                             obj == ui->cutoffSpinBox))
     {
         tableDelegate()->setLastSelectedIndex(std::nullopt);
         ui->scaleSpaceTable->selectionModel()->clearSelection();
-        return true;
+        //return true;
     }
 
     return QObject::eventFilter(obj, event);
@@ -1632,7 +1675,7 @@ void MainWindow::changeDatabase(const QString& newName, const std::unique_ptr<db
 
     setWindowTitle(newName + " - " + globals::appName);
 
-    // finally reset the model
+    // finally, reset the model
     model->reset();
 }
 
@@ -1652,7 +1695,7 @@ long double MainWindow::makeCutoffValue() const
 {
     const auto size{ notesToSave().size() };
 
-    const auto maximum{ static_cast<long double>(ui->cutoffDial->maximum()) };
+    const auto maximum{ static_cast<long double>(ui->cutoffSpinBox->maximum()) };
 
     const auto maxTableSize{ static_cast<long double>(settings::maxTableSize) };
 
@@ -1663,7 +1706,7 @@ long double MainWindow::makeCutoffValue() const
     //9.7656249999999994e-04 seems to be the minimum value at which calculation actually happens
     //       (for this ^ many digits, for size = 1024)
 
-    return std::pow((maximum - ui->cutoffDial->value()) / maximum, exponent) / size;
+    return std::pow((maximum - ui->cutoffSpinBox->value()) / maximum, exponent) / size;
 }
 
 int postAddNoteShift(int baseNoteAdded, int originalNote, const int& scaleSpaceSize)
@@ -1703,4 +1746,14 @@ void initialisePalette()
     pal.setColor(QPalette::Accent, settings::highlight);
 
     qApp->setPalette(pal);
+}
+
+double attenuationToSpinBox(const double& attenuation)
+{
+    return attenuation - settings::attenuationMidpoint;
+}
+
+double attenuationFromSpinBox(const double &attenuation)
+{
+    return attenuation + settings::attenuationMidpoint;
 }

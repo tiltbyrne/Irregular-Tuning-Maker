@@ -94,7 +94,7 @@ private slots:
     void handleRangeChanged(const int& range);
 
     //informs the model of a change in attenuation and resets selection if there is one
-    void handleAttenuationChanged(int attenuation);
+    void handleAttenuationChanged(double attenuation);
 
     //resets selection if there is one
     void handleCutoffChanged();
@@ -239,5 +239,9 @@ extern int postRemoveNoteShift(int baseNoteRemoved, const int originalNote, cons
 
 //sets the global palette for the app
 extern void initialisePalette();
+
+extern double attenuationToSpinBox(const double& attenuation);
+
+extern double attenuationFromSpinBox(const double& attenuation);
 
 #endif // MAINWINDOW_H

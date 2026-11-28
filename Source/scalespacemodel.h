@@ -54,7 +54,7 @@ public:
 
     Interval interval(const int& noteFrom, const int& noteTo) const;
 
-    void setAttenuation(int newAttenuation);
+    void setAttenuation(double newAttenuation);
 
     int getPrecision() const;
 
@@ -78,17 +78,23 @@ public:
 
     void fixAllNotes();
 
+    double getAttenuation() const;
+
+    QString makeValue(int noteFrom, int noteTo) const;
+
 signals:
     void weightModeArbitrary();
+
+    void attenuationChanged();
 
 private:
     int range{ 0 };
 
     int precision;
 
-    int attenuation;
+    double attenuation;
 
-    int oldAttenuation;
+    double oldAttenuation;
 
     ScaleSpace* scaleSpace{ nullptr };
 
@@ -115,12 +121,10 @@ private:
         QString displayWeight;
     };
 
-    std::vector<int> fixedNotes {0};
+    std::vector<int> fixedNotes;
 
     using TableCache = std::vector<CellCache>;
     mutable TableCache cache;
-
-    QString makeValue(int noteFrom, int noteTo) const;
 
     long double calculateIntervalWeight(const long double& intervalSize) const;
 
