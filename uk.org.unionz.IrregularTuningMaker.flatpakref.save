@@ -1,0 +1,9 @@
+[Flatpak Ref]
+Title=Irregular Tuning Maker
+Name=uk.org.unionz.IrregularTuningMaker
+Branch=master
+Url=https://tiltbyrne.github.io/Irregular-Tuning-Maker/repo/
+RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo
+SuggestRemoteName=irregular-tuning-maker
+IsRuntime=false
+GPGKey=<contents of mykey.gpg here>
