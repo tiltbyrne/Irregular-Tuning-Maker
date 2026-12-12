@@ -1,3 +1,8 @@
+To install the application on Linux, run the following command in the terminal. Users must have flatpak installed.
+```
+flatpak install --from https://raw.githubusercontent.com/tiltbyrne/Irregular-Tuning-Maker/main/uk.org.unionz.IrregularTuningMaker.flatpakref
+```
+
 # Irregular-Tuning-Maker
 Irregular Tuning Maker uses a novel algorithm to make tunings of any scale which has quantifiable ideal intervals between notes at any range, referred to as a scale space. Custom scale space files can easily be created and modified from within the app. By internally modelling the space as a weighted graph where edges represent ideal interval sizes and weights the relative importance of their accuracy in the resultant tuning, this program gives the user a high degree of control over the tuning process. Such customisability can be useful when a tuning could conceivably better approximate the ideal size of the intervals it includes with some note-nudging i.e. ad. hoc. tempering. Without a tool like this, it can be difficult to know where to begin, or indeed end, with such note-nudging, as evidenced by the multiplicity of Well Temperaments documented in seventeenth- and eighteenth-century Europe.
 
